@@ -195,16 +195,19 @@ impl TwilioWatchCdylib {
 
 // cdylib export — three entities under `dev.mcpg.backend.twilio`. The backend +
 // http_route entities need `NetworkOutbound` (REST calls + the webhook's
-// handler-tool / push); the http_route entity additionally gets `HttpRouteServe`
-// implicitly from its kind. The watch entity is purely in-process (no I/O) but
-// shares the one declared capability set. NetworkOutbound is a unit capability
-// variant. The watch entity self-describes via its `manifest()` slot and is
-// distinguished by its `inner_name` slug.
+// handler-tool / push); the http_route entity also needs `HttpRouteServe`. The
+// watch entity is purely in-process (no I/O) but shares the one declared
+// capability set, which must equal plugin.yaml `required_capabilities`: the
+// packaged loader refuses any difference. The watch entity self-describes via
+// its `manifest()` slot and is distinguished by its `inner_name` slug.
 mcpg_plugin_sdk::declare_plugin! {
     plugin_id: "dev.mcpg.backend.twilio",
     plugin_version: env!("CARGO_PKG_VERSION"),
     descriptor_yaml: include_str!("../plugin.yaml"),
-    capabilities: &[::mcpg_plugin_protocol::capability::Capability::NetworkOutbound],
+    capabilities: &[
+        ::mcpg_plugin_protocol::capability::Capability::NetworkOutbound,
+        ::mcpg_plugin_protocol::capability::Capability::HttpRouteServe,
+    ],
     // This kind may appear as a backend pipeline step, so it must declare
     // `pipeline_capable`. Every other fact is the behaviour-neutral default
     // (health Skip — HTTP-client-tracked; label = kind; no dynamic list).
