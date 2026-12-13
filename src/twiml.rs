@@ -29,7 +29,9 @@ pub enum TwimlVerb {
     /// Play an audio file from a URL.
     Play { url: String },
     /// Collect DTMF digits / speech, then POST to `action`. May nest verbs
-    /// (typically a `Say`/`Play` prompt) inside the `<Gather>`.
+    /// (typically a `Say`/`Play` prompt) inside the `<Gather>`. Twilio
+    /// resolves a relative `action` against the webhook URL, so
+    /// `gather/<CallSid>` from `.../hooks/voice` reaches `.../hooks/gather/<CallSid>`.
     Gather {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         input: Option<String>,
@@ -254,7 +256,7 @@ mod tests {
             },
             TwimlVerb::Gather {
                 input: Some("dtmf".into()),
-                action: Some("/hooks/gather/CA123".into()),
+                action: Some("gather/CA123".into()),
                 num_digits: Some(1),
                 speech_timeout: None,
                 timeout: Some(5),
@@ -270,7 +272,7 @@ mod tests {
             xml,
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response>\
              <Say voice=\"alice\">Welcome</Say>\
-             <Gather input=\"dtmf\" action=\"/hooks/gather/CA123\" numDigits=\"1\" timeout=\"5\">\
+             <Gather input=\"dtmf\" action=\"gather/CA123\" numDigits=\"1\" timeout=\"5\">\
              <Say>Press one</Say></Gather></Response>"
         );
     }

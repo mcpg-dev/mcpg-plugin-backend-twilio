@@ -88,21 +88,18 @@ impl TwilioWebhook {
 
     pub fn routes(&self) -> Vec<RouteSpec> {
         let body_cap = Some(self.cfg.max_body_bytes);
-        [
-            "/hooks/sms",
-            "/hooks/voice",
-            "/hooks/status",
-            "/hooks/gather/:id",
-        ]
-        .into_iter()
-        .map(|path| RouteSpec {
-            method: "POST".into(),
-            path: path.into(),
-            requires_identity: false,
-            streaming: false,
-            max_body_bytes: body_cap,
-        })
-        .collect()
+        // Relative to the entity mount: the gateway serves them at
+        // `/plugins/<id>/hooks/<route>`.
+        ["/sms", "/voice", "/status", "/gather/:id"]
+            .into_iter()
+            .map(|path| RouteSpec {
+                method: "POST".into(),
+                path: path.into(),
+                requires_identity: false,
+                streaming: false,
+                max_body_bytes: body_cap,
+            })
+            .collect()
     }
 
     /// Reconstruct the exact URL Twilio signed: `public_base_url` + the request
@@ -606,10 +603,24 @@ mod tests {
     fn routes_cover_the_four_hooks() {
         let wh = webhook(base_cfg());
         let paths: Vec<String> = wh.routes().into_iter().map(|r| r.path).collect();
-        assert!(paths.contains(&"/hooks/sms".to_string()));
-        assert!(paths.contains(&"/hooks/voice".to_string()));
-        assert!(paths.contains(&"/hooks/status".to_string()));
-        assert!(paths.iter().any(|p| p.contains("/hooks/gather/")));
+        // Route paths are relative to the `hooks` mount, so none repeats it.
+        assert_eq!(paths, ["/sms", "/voice", "/status", "/gather/:id"]);
+    }
+
+    #[test]
+    fn gather_callback_reaches_the_gather_handler() {
+        let c = base_cfg();
+        let params = vec![
+            ("CallSid".to_string(), "CA123".to_string()),
+            ("Digits".to_string(), "1".to_string()),
+        ];
+        let sig = sign(&c, "/gather/CA123", &params);
+        let wh = webhook(c);
+        let body = serde_urlencoded::to_string(&params).unwrap();
+        let mut r = req("/gather/CA123", vec![], &body, Some(&sig));
+        r.path_params.insert("id".into(), "CA123".into());
+        let status = wh.handle(r).status;
+        assert!(status != 403 && status != 404, "status {status}");
     }
 
     #[test]

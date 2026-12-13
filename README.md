@@ -102,6 +102,10 @@ idempotency key).
 
 ## Webhook routes + inbound control
 
+The routes are served under `{public_base_url}/plugins/dev.mcpg.backend.twilio`,
+e.g. `…/plugins/dev.mcpg.backend.twilio/hooks/voice`. A `<Gather>` `action` of
+`gather/<CallSid>` is relative to the voice URL and reaches the gather route.
+
 - `POST /hooks/sms` — inbound SMS → record → optional handler tool → static
   templated auto-reply → empty `<Response/>`.
 - `POST /hooks/voice` — inbound call → record → **(1)** a staged script for the
