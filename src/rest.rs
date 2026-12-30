@@ -246,7 +246,7 @@ impl TwilioRest {
                     let status = r.status();
                     if status.is_success() {
                         let text = r.text().await.map_err(|e| BackendError::Transport {
-                            message: format!("twilio: reading body: {e}"),
+                            message: format!("twilio: reading body: {}", e.without_url()),
                         })?;
                         // DELETE returns 204 with no body.
                         if text.trim().is_empty() {
@@ -284,7 +284,7 @@ impl TwilioRest {
                         continue;
                     }
                     return Err(BackendError::Transport {
-                        message: format!("twilio: request failed: {e}"),
+                        message: format!("twilio: request failed: {}", e.without_url()),
                     });
                 }
             }
